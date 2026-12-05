@@ -8,9 +8,10 @@
   <title>TradeAdda</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=4" />
+  <link rel="stylesheet" href="css/style.css?v=7" />
 </head>
 <body>
+  <div id="boot" class="boot"><div class="boot-spinner"></div></div>
   <div class="nav-overlay" id="navOverlay"></div>
   <div id="app" class="layout">
     <aside class="sidebar" id="sidebar">
@@ -40,15 +41,20 @@
           <div class="avatar-wrap">
             <button class="avatar" id="avatarBtn">TA</button>
             <div class="dropdown" id="avatarMenu">
-              <div class="dd-head"><b id="ddName">Trader</b><small>Demo account</small></div>
-              <a href="#/favourite-setting">Favourite setting</a>
-              <a href="#/brokers/list">My brokers</a>
-              <button id="resetAll">Clear all local data</button>
+              <div class="dd-head"><b id="ddName">Trader</b><small id="ddSub">Demo account</small></div>
+              <a href="#/profile">👤 My profile</a>
+              <a href="#/admin" id="ddAdmin" style="display:none">🛡 Admin panel</a>
+              <a href="#/favourite-setting">⭐ Favourite setting</a>
+              <a href="#/brokers/list">💼 My brokers</a>
+              <button id="resetAll">🧹 Clear my app data</button>
+              <button id="logoutBtn" class="dd-logout" style="display:none">⎋ Log out</button>
             </div>
           </div>
         </div>
       </header>
 
+      <div id="demoBar" class="ann ann-warning" style="display:none;margin-top:12px">Demo mode – backend not connected, data stays in this browser only.</div>
+      <div id="annBar"></div>
       <main class="content" id="view"></main>
 
       <footer class="footer">
@@ -61,16 +67,21 @@
   <div class="toast-wrap" id="toasts"></div>
   <div class="modal-backdrop" id="modal"><div class="modal" id="modalBody"></div></div>
 
-  <script src="js/data.js?v=4"></script>
-  <script src="js/store.js?v=4"></script>
-  <script src="js/ui.js?v=4"></script>
-  <script src="js/pages/notice.js?v=4"></script>
-  <script src="js/pages/brokers.js?v=4"></script>
-  <script src="js/pages/plans.js?v=4"></script>
-  <script src="js/pages/ditto.js?v=4"></script>
-  <script src="js/pages/staticip.js?v=4"></script>
-  <script src="js/pages/favourite.js?v=4"></script>
-  <script src="js/pages/trade.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script src="js/data.js?v=7"></script>
+  <script src="js/config.js?v=7"></script>
+  <script src="js/store.js?v=7"></script>
+  <script src="js/ui.js?v=7"></script>
+  <script src="js/auth.js?v=7"></script>
+  <script src="js/pages/auth.js?v=7"></script>
+  <script src="js/pages/notice.js?v=7"></script>
+  <script src="js/pages/brokers.js?v=7"></script>
+  <script src="js/pages/plans.js?v=7"></script>
+  <script src="js/pages/ditto.js?v=7"></script>
+  <script src="js/pages/staticip.js?v=7"></script>
+  <script src="js/pages/favourite.js?v=7"></script>
+  <script src="js/pages/trade.js?v=7"></script>
+  <script src="js/pages/admin.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
 </body>
 </html>

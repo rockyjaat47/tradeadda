@@ -49,7 +49,7 @@ TA.pages.dittoSettings = function () {
     document.getElementById('attachChild').onclick = () => {
       if (needBrokers()) return;
       if (!d.parent) return TA.ui.toast('Set a parent broker first', 'error');
-      if (d.children.length >= d.maxChild) return TA.ui.toast('Max child limit reached – buy extra child', 'error');
+      if (d.children.length >= d.maxChild) { TA.ui.toast(d.maxChild ? 'Max child limit reached – buy extra child' : 'Buy a Ditto plan to attach child accounts', 'error'); return; }
       const avail = brokers.filter(b => b.id !== d.parent && !d.children.some(c => c.brokerId === b.id));
       if (!avail.length) return TA.ui.toast('No other broker accounts available to attach', 'error');
       TA.ui.modal(`<h3>Attach Child</h3>
@@ -74,17 +74,17 @@ TA.pages.dittoSettings = function () {
 };
 
 TA.pages.dittoPlans = function () {
-  const price = 999;
+  const D = TA.DITTO_PLAN; const price = D.price;
   const html = `
   <div class="card">
-    <div class="plans-head"><h2>Ditto Plans</h2><p class="help">Brokers Available</p>
-      <div>${TA.DITTO_BROKERS.map(b => `<span class="chip-outline" style="text-transform:none">${b}</span>`).join('')}</div></div>
+    <div id="pendingBox"></div><div class="plans-head"><h2>Ditto Plans</h2><p class="help">Brokers Available</p>
+      <div>${TA.DITTO_BROKERS.map(b => `<span class="chip-outline" style="text-transform:none">${TA.ui.esc(b)}</span>`).join('')}</div></div>
     <div class="plan popular" style="margin-top:16px">
       <span class="tag tag-green ribbon">POPULAR</span>
-      <div class="plan-icon">🚀</div><h3>Go Ditto</h3>
-      <span class="tag tag-green dur">FOR 1 MONTH</span>
+      <div class="plan-icon">🚀</div><h3>${TA.ui.esc(D.name)}</h3>
+      <span class="tag tag-green dur">FOR ${D.months} MONTH${D.months > 1 ? 'S' : ''}</span>
       <div class="price"><sup>₹</sup>${price}<small> / month</small></div><div>(Excluding GST)</div>
-      <ul><li>Multiply up to 4X</li><li>Fastest Replication</li><li>F&amp;O supported for NSE &amp; BSE</li><li>Pause / resume any child anytime</li></ul>
+      <ul>${D.features.map(f => `<li>${TA.ui.esc(f)}</li>`).join('')}</ul>
       <div>How many child broker accounts do you want to use?</div>
       <div class="counter"><button id="minus">−</button><b id="cnt">2</b><button id="plus">+</button></div>
       <div class="help" style="margin-top:0">Total: <b id="dtot">${TA.ui.inr(price * 2)}</b> / month</div>
@@ -93,13 +93,13 @@ TA.pages.dittoPlans = function () {
   </div>
   ${TA.ui.disclaimer()}`;
   setTimeout(() => {
+    TA.pendingBanner('ditto');
     let n = 2;
     const upd = () => { document.getElementById('cnt').textContent = n; document.getElementById('dtot').textContent = TA.ui.inr(price * n); };
     document.getElementById('minus').onclick = () => { n = Math.max(1, n - 1); upd(); };
     document.getElementById('plus').onclick = () => { n = Math.min(20, n + 1); upd(); };
     document.getElementById('dsub').onclick = () => {
-      TA.subscribe(`Go Ditto (${n} child)`, 1, price * n, `${n} child account(s) × ${TA.ui.inr(price)}`);
-      const d = TA.store.getDitto(); d.maxChild = Math.max(d.maxChild, n); TA.store.saveDitto(d);
+      TA.subscribe({ name: `${D.name} (${n} child)`, months: D.months, perMonth: price * n, kind: 'ditto', quantity: n, extra: `${n} child account(s) × ${TA.ui.inr(price)}` });
     };
   });
   return html;

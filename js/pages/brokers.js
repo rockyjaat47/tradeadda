@@ -85,7 +85,7 @@ TA.pages.brokerAdd = function (params) {
       <form id="brokerForm" class="grid">
         <select class="input" name="broker" required>
           <option value="">Select broker</option>
-          ${TA.BROKERS.map(b => `<option ${b === pre ? 'selected' : ''}>${b}</option>`).join('')}
+          ${TA.BROKERS.map(b => `<option ${b === pre ? "selected" : ""}>${TA.ui.esc(b)}</option>`).join("")}
         </select>
         <input class="input" name="loginId" placeholder="Broker Login Id" required />
         <input class="input" name="apiKey" placeholder="Api Key" required />

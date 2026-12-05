@@ -38,27 +38,24 @@ TA.pages.staticIpList = function () {
 
 TA.pages.staticIpPlans = function () {
   const html = `
-  <div class="card plans-head"><h2>Static IP Plans</h2>
+  <div id="pendingBox"></div><div class="card plans-head"><h2>Static IP Plans</h2>
     <p class="help">Required for Zerodha V2, Flattrade V2, Fyers V2 and Alice Blue V2 (Static IP model). One IP works across different brokers.</p></div>
   <div class="grid grid-2">
     ${TA.STATIC_IP_PLANS.map(p => `<div class="plan ${p.popular ? 'popular' : ''}">
       ${p.popular ? '<span class="tag tag-green ribbon">BEST VALUE</span>' : ''}
-      <div class="plan-icon">🌐</div><h3>${p.name}</h3>
+      <div class="plan-icon">🌐</div><h3>${TA.ui.esc(p.name)}</h3>
       <span class="tag tag-green dur">FOR ${p.months} MONTH${p.months > 1 ? 'S' : ''}</span>
       <div class="price"><sup>₹</sup>${p.price}<small> / month</small></div><div>(Excluding GST)</div>
-      <ul>${p.features.map(f => `<li>${f}</li>`).join('')}</ul>
+      <ul>${p.features.map(f => `<li>${TA.ui.esc(f)}</li>`).join("")}</ul>
       <button class="btn btn-primary" style="justify-content:center" data-ip="${p.id}">Buy Now</button></div>`).join('')}
   </div>
   <div style="height:14px"></div>${TA.ui.disclaimer()}`;
-  setTimeout(() => document.querySelectorAll('[data-ip]').forEach(b => b.onclick = () => {
-    const p = TA.STATIC_IP_PLANS.find(x => x.id === b.dataset.ip);
-    TA.ui.confirm(`Buy ${p.name}`, `Total ${TA.ui.inr(p.price * p.months * 1.18)} incl. GST (demo – no real payment).`, () => {
-      const ips = TA.store.getIps();
-      ips.push({ ip: TA.randomIpv6(), type: 'IPv6', status: 'Active', end: Date.now() + p.months * 30 * 864e5 });
-      TA.store.saveIps(ips);
-      TA.ui.toast('Static IP allotted', 'success');
-      location.hash = '#/static-ip/list';
+  setTimeout(() => {
+    TA.pendingBanner('static_ip');
+    document.querySelectorAll('[data-ip]').forEach(b => b.onclick = () => {
+      const p = TA.STATIC_IP_PLANS.find(x => x.id === b.dataset.ip);
+      TA.subscribe({ name: p.name, months: p.months, perMonth: p.price, kind: 'static_ip', extra: `${p.months} month(s) × ${TA.ui.inr(p.price)}` });
     });
-  }));
+  });
   return html;
 };

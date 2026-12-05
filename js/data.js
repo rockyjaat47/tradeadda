@@ -58,6 +58,18 @@ TA.STATIC_IP_PLANS = [
   { id: 'ip12', name: 'Static IP Annual', months: 12, price: 399, popular: true, features: ['Dedicated IPv6 address', 'Use with multiple different brokers', 'Auto attach to brokers', 'Priority support'] }
 ];
 
+TA.DITTO_PLAN = {
+  name: 'Go Ditto', price: 999, months: 1,
+  features: ['Multiply up to 4X', 'Fastest Replication', 'F&O supported for NSE & BSE', 'Pause / resume any child anytime']
+};
+
+// Payment instructions shown at checkout (admin can edit in Admin → Site content)
+TA.PAYMENT = {
+  upi: '',
+  payee: 'TradeAdda',
+  note: 'Pay the total via UPI and enter the UTR / transaction ID. Your plan is activated after admin verifies the payment.'
+};
+
 TA.DISCLAIMER = [
   'Information on this website is collected from sources believed to be reliable, but its accuracy or completeness is not guaranteed. Opinions and estimates may change without notice. Nothing here is a recommendation or solicitation to buy or sell any security, and it does not consider your individual financial situation or needs.',
   'All content, prices, analyses and messages on TradeAdda are general market information for educational purposes only and are not investment advice. Do your own research before trading. TradeAdda is not liable for any loss arising directly or indirectly from use of this information.'

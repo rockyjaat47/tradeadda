@@ -1,10 +1,15 @@
-// LocalStorage-backed store (swap with real API calls later)
+// Per-user store: localStorage cache, synced to Supabase (user_state.data) by TA.auth
 TA.store = (function () {
-  const KEY = 'tradeadda:';
-  const get = (k, def) => {
-    try { const v = localStorage.getItem(KEY + k); return v ? JSON.parse(v) : def; } catch { return def; }
+  let ns = 'guest';
+  const DATA_KEYS = ['fav', 'brokers', 'ditto', 'ips', 'trade'];
+  const k = (key) => `tradeadda:${ns}:${key}`;
+  const get = (key, def) => {
+    try { const v = localStorage.getItem(k(key)); return v ? JSON.parse(v) : def; } catch { return def; }
   };
-  const set = (k, v) => localStorage.setItem(KEY + k, JSON.stringify(v));
+  const set = (key, v) => {
+    localStorage.setItem(k(key), JSON.stringify(v));
+    if (ns !== 'guest' && TA.auth) TA.auth.schedulePush();
+  };
 
   const DEFAULT_FAV = {
     theme: 'light',
@@ -24,25 +29,29 @@ TA.store = (function () {
   return {
     uid,
     DEFAULT_FAV,
+    setNamespace: (id) => { ns = id || 'guest'; },
+    namespace: () => ns,
+    exportAll: () => Object.fromEntries(DATA_KEYS.map(key => [key, get(key, null)]).filter(([, v]) => v !== null)),
+    importAll: (data) => DATA_KEYS.forEach(key => {
+      if (data[key] !== undefined) localStorage.setItem(k(key), JSON.stringify(data[key]));
+    }),
+
     getFav: () => Object.assign({}, DEFAULT_FAV, get('fav', {})),
     saveFav: (f) => set('fav', f),
-    resetFav: () => { set('fav', DEFAULT_FAV); return { ...DEFAULT_FAV }; },
+    resetFav: () => { set('fav', DEFAULT_FAV); return JSON.parse(JSON.stringify(DEFAULT_FAV)); },
 
     getBrokers: () => get('brokers', []),
     saveBrokers: (b) => set('brokers', b),
 
-    getDitto: () => get('ditto', { parent: null, maxChild: 7, maxMultiplier: 4, children: [] }),
+    getDitto: () => get('ditto', { parent: null, maxChild: 0, maxMultiplier: 4, children: [] }),
     saveDitto: (d) => set('ditto', d),
 
     getIps: () => get('ips', []),
     saveIps: (i) => set('ips', i),
 
-    getSubs: () => get('subs', []),
-    saveSubs: (s) => set('subs', s),
-
     getTrade: () => get('trade', { positions: [], orders: [] }),
     saveTrade: (t) => set('trade', t),
 
-    clearAll: () => Object.keys(localStorage).filter(k => k.startsWith(KEY)).forEach(k => localStorage.removeItem(k))
+    clearAll: () => Object.keys(localStorage).filter(key => key.startsWith(`tradeadda:${ns}:`)).forEach(key => localStorage.removeItem(key))
   };
 })();
