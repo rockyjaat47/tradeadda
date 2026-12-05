@@ -128,6 +128,18 @@ TA.auth = (function () {
     await sb.from('admin_logs').insert({ admin_id: state.profile.id, admin_email: state.profile.email, action, target, details });
   }
 
+  // Paid limits live in profiles.entitlements (only admins can change them).
+  // In demo mode (no backend) they fall back to the local store.
+  TA.getIps = () => configured && state.profile ? (state.profile.entitlements?.ips || []) : TA.store.getIps();
+  TA.dittoLimits = () => {
+    if (configured && state.profile) {
+      const e = state.profile.entitlements || {};
+      const live = !e.ditto_end || e.ditto_end > Date.now();
+      return { maxChild: live ? (e.ditto_max_child || 0) : 0, maxMultiplier: e.ditto_max_multiplier || 4 };
+    }
+    const d = TA.store.getDitto(); return { maxChild: d.maxChild, maxMultiplier: d.maxMultiplier };
+  };
+
   const isAdmin = () => state.profile?.role === 'admin' && state.profile?.status === 'active';
   const hasActivePlan = () => isAdmin() || (state.profile?.plan_end && new Date(state.profile.plan_end) > new Date());
 

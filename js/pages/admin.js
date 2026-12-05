@@ -121,6 +121,7 @@ TA.pages.adminUser = function (params) {
       A.q(sb.from('subscriptions').select('*').eq('user_id', id).order('created_at', { ascending: false }))
     ]);
     const data = st?.data || {};
+    const ent = u.entitlements || {};
     const self = u.id === TA.auth.user().id;
     const planOpts = [...TA.PLANS.map(p => p.name), 'Custom'];
     A.mount('userBox', `
@@ -162,13 +163,13 @@ TA.pages.adminUser = function (params) {
         </div>
         <div class="card"><div class="card-title">Ditto &amp; Static IP</div>
           <form id="adForm" class="grid grid-2">
-            <div class="field"><label>Max allowed child</label><input class="input" type="number" min="0" name="maxChild" value="${data.ditto?.maxChild ?? 0}"/></div>
-            <div class="field"><label>Max multiplier</label><input class="input" type="number" min="1" name="maxMultiplier" value="${data.ditto?.maxMultiplier ?? 4}"/></div>
+            <div class="field"><label>Max allowed child</label><input class="input" type="number" min="0" name="maxChild" value="${ent.ditto_max_child ?? 0}"/></div>
+            <div class="field"><label>Max multiplier</label><input class="input" type="number" min="1" name="maxMultiplier" value="${ent.ditto_max_multiplier ?? 4}"/></div>
             <div><button class="btn btn-primary btn-sm">Save Ditto limits</button></div>
           </form>
           <p class="help">Child accounts attached: ${(data.ditto?.children || []).length}</p>
           <div class="card-title" style="margin-top:12px">Static IPs</div>
-          ${(data.ips || []).map(i => `<div class="inline" style="justify-content:space-between"><code>${esc(i.ip)}</code><span class="help">till ${TA.ui.fmtDate(i.end)}</span></div>`).join('') || '<p class="help">None</p>'}
+          ${(ent.ips || []).map(i => `<div class="inline" style="justify-content:space-between"><code>${esc(i.ip)}</code><span class="help">till ${TA.ui.fmtDate(i.end)}</span></div>`).join('') || '<p class="help">None</p>'}
           <button class="btn btn-soft btn-sm" id="adIp" style="margin-top:8px">+ Allot static IP (30 days)</button>
           <div class="card-title" style="margin-top:16px">Danger zone</div>
           <button class="btn btn-danger btn-sm" id="adWipe">Reset user's app data</button>
@@ -217,12 +218,16 @@ TA.pages.adminUser = function (params) {
       await TA.auth.log('revoke_plan', u.email); TA.ui.toast('Plan revoked'); TA.router();
     });
 
+    const saveEnt = async (next, action) => {
+      await A.q(sb.from('profiles').update({ entitlements: next }).eq('id', id));
+      await TA.auth.log(action, u.email, next);
+      TA.ui.toast('Saved', 'success'); TA.router();
+    };
     document.getElementById('adForm').onsubmit = (e) => {
       e.preventDefault();
-      const ditto = Object.assign({ parent: null, children: [] }, data.ditto, { maxChild: +e.target.maxChild.value || 0, maxMultiplier: +e.target.maxMultiplier.value || 1 });
-      saveState({ ...data, ditto }, 'set_ditto_limits');
+      saveEnt({ ...ent, ditto_max_child: +e.target.maxChild.value || 0, ditto_max_multiplier: +e.target.maxMultiplier.value || 1, ditto_end: null }, 'set_ditto_limits');
     };
-    document.getElementById('adIp').onclick = () => saveState({ ...data, ips: [...(data.ips || []), { ip: TA.randomIpv6(), type: 'IPv6', status: 'Active', end: Date.now() + 30 * DAY }] }, 'allot_static_ip');
+    document.getElementById('adIp').onclick = () => saveEnt({ ...ent, ips: [...(ent.ips || []), { ip: TA.randomIpv6(), type: 'IPv6', status: 'Active', end: Date.now() + 30 * DAY }] }, 'allot_static_ip');
     document.getElementById('adWipe').onclick = () => TA.ui.confirm('Reset app data', `All brokers, settings, Ditto and demo trades of ${u.email} will be erased. This cannot be undone.`, () => saveState({}, 'reset_user_data'));
     document.getElementById('userBox').addEventListener('click', (e) => {
       const b = e.target.closest('[data-rmb]');
@@ -259,11 +264,10 @@ A.approve = async (sub) => {
   if (sub.kind === 'plan') {
     await A.q(sb.from('profiles').update({ plan: sub.plan_name, plan_end: new Date(end).toISOString() }).eq('id', sub.user_id));
   } else {
-    const st = await A.q(sb.from('user_state').select('data').eq('user_id', sub.user_id).maybeSingle());
-    const data = st?.data || {};
-    if (sub.kind === 'ditto') data.ditto = Object.assign({ parent: null, maxMultiplier: 4, children: [] }, data.ditto, { maxChild: sub.quantity, dittoEnd: end });
-    if (sub.kind === 'static_ip') data.ips = [...(data.ips || []), { ip: TA.randomIpv6(), type: 'IPv6', status: 'Active', end }];
-    await A.q(sb.from('user_state').upsert({ user_id: sub.user_id, data, updated_at: new Date().toISOString() }));
+    const ent = { ...(prof.entitlements || {}) };
+    if (sub.kind === 'ditto') Object.assign(ent, { ditto_max_child: sub.quantity, ditto_max_multiplier: ent.ditto_max_multiplier || 4, ditto_end: end });
+    if (sub.kind === 'static_ip') ent.ips = [...(ent.ips || []), { ip: TA.randomIpv6(), type: 'IPv6', status: 'Active', end }];
+    await A.q(sb.from('profiles').update({ entitlements: ent }).eq('id', sub.user_id));
   }
   await A.q(sb.from('subscriptions').update({ status: 'active', starts_at: new Date(start).toISOString(), ends_at: new Date(end).toISOString() }).eq('id', sub.id));
   await TA.auth.log('approve_purchase', prof.email, { id: sub.id, item: sub.plan_name, amount: sub.amount });

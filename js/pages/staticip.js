@@ -3,7 +3,7 @@ TA.pages = TA.pages || {};
 TA.randomIpv6 = () => '2406:da1a:' + Array.from({ length: 6 }, () => Math.floor(Math.random() * 65535).toString(16)).join(':');
 
 TA.pages.staticIpList = function () {
-  const ips = TA.store.getIps();
+  const ips = TA.getIps();
   const brokers = TA.store.getBrokers();
   const html = `
   <div class="card btn-row"><b>My Static IPs</b><span class="spacer"></span><a class="btn btn-primary" href="#/static-ip/plans">Buy Static IP</a></div>

@@ -14,9 +14,12 @@ create table if not exists public.profiles (
   status      text not null default 'active' check (status in ('active', 'blocked')),
   plan        text,
   plan_end    timestamptz,
+  -- admin-granted limits: { "ditto_max_child": 2, "ditto_max_multiplier": 4, "ditto_end": ..., "ips": [...] }
+  entitlements jsonb not null default '{}'::jsonb,
   created_at  timestamptz not null default now(),
   last_login  timestamptz
 );
+alter table public.profiles add column if not exists entitlements jsonb not null default '{}'::jsonb;
 
 -- Per-user app data (favourite settings, brokers, ditto, static IPs, demo trades)
 create table if not exists public.user_state (
@@ -99,7 +102,7 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 
--- Non-admins cannot change their own role, status or plan.
+-- Non-admins cannot change their own role, status, plan or entitlements.
 -- (auth.uid() is null in the SQL editor, so you can still promote the first admin there.)
 create or replace function public.protect_profile_fields()
 returns trigger language plpgsql security definer set search_path = public as $$
@@ -110,6 +113,7 @@ begin
     new.plan     := old.plan;
     new.plan_end := old.plan_end;
     new.email    := old.email;
+    new.entitlements := old.entitlements;
   end if;
   return new;
 end $$;
@@ -117,6 +121,14 @@ end $$;
 drop trigger if exists protect_profile on public.profiles;
 create trigger protect_profile before update on public.profiles
   for each row execute function public.protect_profile_fields();
+
+-- ---------- API access (RLS below decides which rows) ----------
+grant usage on schema public to anon, authenticated;
+grant select on public.app_settings, public.announcements to anon;
+grant select, insert, update, delete on public.profiles, public.user_state, public.subscriptions,
+  public.app_settings, public.announcements, public.admin_logs to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on function public.is_admin(), public.is_active_user() to anon, authenticated;
 
 -- ---------- Row Level Security ----------
 alter table public.profiles      enable row level security;

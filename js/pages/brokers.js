@@ -114,7 +114,7 @@ TA.pages.brokerAdd = function (params) {
       const d = Object.fromEntries(new FormData(f));
       const list = TA.store.getBrokers();
       if (list.some(b => b.broker === d.broker && b.loginId === d.loginId)) return TA.ui.toast('This broker account already exists', 'error');
-      const ip = TA.store.getIps().find(i => i.status === 'Active');
+      const ip = TA.getIps().find(i => i.end > Date.now());
       list.push({ id: TA.store.uid(), broker: d.broker, loginId: d.loginId, apiKey: d.apiKey, nameTag: d.nameTag,
         staticIp: TA.BROKER_MODEL[d.broker] === 'STATIC IP' && ip ? ip.ip : '', tokenAt: null, addedAt: Date.now() });
       TA.store.saveBrokers(list);

@@ -2,7 +2,7 @@ TA.pages = TA.pages || {};
 
 // Ditto = copy trading: orders on parent account are replicated to child accounts × multiplier
 TA.pages.dittoSettings = function () {
-  const d = TA.store.getDitto();
+  const d = Object.assign(TA.store.getDitto(), TA.dittoLimits());
   const brokers = TA.store.getBrokers();
   const parent = brokers.find(b => b.id === d.parent);
   const label = (b) => `${b.broker} – ${b.nameTag || b.loginId}`;
